@@ -50,12 +50,16 @@ const escapeHtml = (value: unknown): string => String(value ?? '')
   .replace(/"/g, '&quot;')
   .replace(/'/g, '&#039;');
 
+const getEmailFrontendUrl = (): string =>
+  (process.env.EMAIL_FRONTEND_URL?.trim() || process.env.FRONTEND_URL || 'http://localhost:3000')
+    .replace(/\/+$/, '');
+
 export const sendResetPasswordEmail = async (
   toEmail: string,
   resetToken: string,
   userName: string
 ) => {
-  const resetUrl = `${process.env.FRONTEND_URL}/reset-password?token=${resetToken}`;
+  const resetUrl = `${getEmailFrontendUrl()}/reset-password?token=${resetToken}`;
 
   await getTransporter().sendMail({
     from: getFrom(),
@@ -110,10 +114,10 @@ export const sendResetPasswordEmail = async (
 
 // Link ve trang chi tiet hop dong, khac nhau theo role vi FE co route rieng cho tung dashboard.
 export const buildContractUrl = (role: 'farmer' | 'enterprise', contractId: string) =>
-  `${process.env.FRONTEND_URL}/${role}/contracts/${contractId}`;
+  `${getEmailFrontendUrl()}/${role}/contracts/${contractId}`;
 
 export const buildOrderUrl = (role: 'farmer' | 'enterprise', orderId: string) =>
-  `${process.env.FRONTEND_URL}/${role}/orders/${orderId}`;
+  `${getEmailFrontendUrl()}/${role}/orders/${orderId}`;
 
 // Email dung chung cho moi su kien thong bao trong he thong (hop dong, ky quy, tranh chap...)
 // -- noi dung tieu de/message duoc truyen vao giong het Notification tuong ung de dam bao nhat quan.
@@ -166,7 +170,7 @@ export const sendVerifyEmail = async (
   verifyToken: string,
   userName: string
 ) => {
-  const verifyUrl = `${process.env.FRONTEND_URL}/verify-email?token=${verifyToken}`;
+  const verifyUrl = `${getEmailFrontendUrl()}/verify-email?token=${verifyToken}`;
 
   await getTransporter().sendMail({
     from: getFrom(),
