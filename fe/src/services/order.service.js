@@ -70,9 +70,9 @@ const orderService = {
     }
   },
 
-  receive: async (id, note) => {
+  receive: async (id, input = {}) => {
     try {
-      return (await api.post(`/orders/${id}/receive`, { note })).data;
+      return (await api.post(`/orders/${id}/receive`, input)).data;
     } catch (error) {
       return unwrapError(error, 'Không thể xác nhận nhận hàng');
     }

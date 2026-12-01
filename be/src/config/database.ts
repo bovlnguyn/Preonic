@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import path from 'path';
 import { DataSource, DataSourceOptions } from 'typeorm';
 import { createLogger } from '../utils/logger';
 
@@ -33,6 +34,7 @@ function validateEnv(): void {
 function buildOptions(): DataSourceOptions {
   const instanceName = process.env.DB_INSTANCE || undefined;
   const port = instanceName ? undefined : Number(process.env.DB_PORT ?? 1433);
+  const runtimeExtension = path.extname(__filename);
 
   return {
     type: 'mssql',
@@ -42,18 +44,10 @@ function buildOptions(): DataSourceOptions {
     password: process.env.DB_PASSWORD ?? '',
     database: process.env.DB_DATABASE ?? 'preonic_v2',
 
-    entities: [
-      process.env.NODE_ENV === 'production'
-        ? 'dist/models/**/*.entity.js'
-        : 'src/models/**/*.entity.ts',
-    ],
+    entities: [path.join(__dirname, `../models/**/*.entity${runtimeExtension}`)],
 
     synchronize: process.env.DB_SYNCHRONIZE === 'true',
-    migrations: [
-      process.env.NODE_ENV === 'production'
-        ? 'dist/migrations/**/*.js'
-        : 'src/migrations/**/*.ts',
-    ],
+    migrations: [path.join(__dirname, `../migrations/**/*${runtimeExtension}`)],
     logging: process.env.DB_LOGGING === 'true',
 
     connectionTimeout: CONNECT_TIMEOUT_MS,

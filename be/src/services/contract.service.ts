@@ -1,4 +1,5 @@
 import { DeepPartial, EntityManager, LessThan } from 'typeorm';
+import { createHash } from 'crypto';
 import { AppDataSource } from '../config/database';
 import { CONTRACT_CONFIG, UNIT_TO_KG } from '../constants';
 import { Contract } from '../models/Contract.entity';
@@ -28,6 +29,10 @@ const productRepo = () => AppDataSource.getRepository(Product);
 const userRepo = () => AppDataSource.getRepository(User);
 const notificationRepo = () => AppDataSource.getRepository(Notification);
 
+const snapshotAddress = (user: User) => user.address?.trim()
+  || [user.ward, user.district, user.province].filter(Boolean).join(', ')
+  || null;
+
 const PAYMENT_TERMS = ['50_50', '30_70', '100_delivery', '100_upfront', 'custom'] as const;
 type PaymentTerms = (typeof PAYMENT_TERMS)[number];
 
@@ -51,6 +56,8 @@ const CONTRACT_SORT_FIELDS = [
 
 type ContractStatus = (typeof CONTRACT_STATUSES)[number];
 type ContractSortField = (typeof CONTRACT_SORT_FIELDS)[number];
+const PRICING_METHODS = ['fixed', 'market', 'flexible'] as const;
+type PricingMethod = (typeof PRICING_METHODS)[number];
 
 export interface ListContractsQuery {
   status?: string;
@@ -162,6 +169,19 @@ export interface CreateContractDto {
   farmLocation?: string;
   deliveryAddress?: string;
   firstPaymentPercentage?: number;
+  pricingMethod?: PricingMethod;
+  floorPrice?: number;
+  ceilingPrice?: number;
+  marketPriceAtSigning?: number;
+  marketSharePercentage?: number;
+  marketReferenceSource?: string;
+  marketReferenceLocation?: string;
+  marketReferenceType?: 'wholesale' | 'retail';
+  marketAverageDays?: number;
+  priceIncludesTransport?: boolean;
+  priceIncludesTax?: boolean;
+  priceAdjustmentNotes?: string;
+  qualityRequirements?: string;
   insuranceEnabled?: boolean;
   insuranceProvider?: string;
   insurancePackage?: string;
@@ -173,6 +193,96 @@ export interface CreateContractDto {
   insuranceValidTo?: string;
   insuranceRiskSharingTerms?: string;
 }
+
+export interface ContractSignatureContext {
+  ipAddress?: string;
+  userAgent?: string;
+}
+
+const finitePositive = (value?: number) => Number.isFinite(value) && Number(value) > 0;
+
+const normalizePricingTerms = (dto: CreateContractDto) => {
+  const pricingMethod = (dto.pricingMethod || 'fixed') as PricingMethod;
+  if (!PRICING_METHODS.includes(pricingMethod)) {
+    throw makeError('Phuong phap xac dinh gia khong hop le');
+  }
+
+  const marketAverageDays = Number(dto.marketAverageDays ?? 7);
+  if (!Number.isInteger(marketAverageDays) || marketAverageDays < 1 || marketAverageDays > 30) {
+    throw makeError('Khoang binh quan gia thi truong phai tu 1 den 30 ngay');
+  }
+
+  const marketSharePercentage = Number(dto.marketSharePercentage ?? 50);
+  if (!Number.isFinite(marketSharePercentage) || marketSharePercentage < 0 || marketSharePercentage > 100) {
+    throw makeError('Ty le chia se bien dong gia phai nam trong khoang 0-100');
+  }
+
+  if (pricingMethod !== 'fixed') {
+    if (!finitePositive(dto.marketPriceAtSigning)) throw makeError('Vui long nhap gia tham chieu tai thoi diem ky');
+    if (!dto.marketReferenceSource?.trim()) throw makeError('Vui long nhap nguon tham chieu gia thi truong');
+    if (!dto.marketReferenceLocation?.trim()) throw makeError('Vui long nhap khu vuc tham chieu gia thi truong');
+    if (!['wholesale', 'retail'].includes(String(dto.marketReferenceType || ''))) {
+      throw makeError('Loai gia tham chieu khong hop le');
+    }
+  }
+
+  if (pricingMethod === 'flexible') {
+    if (!finitePositive(dto.floorPrice) || !finitePositive(dto.ceilingPrice)) {
+      throw makeError('Gia san va gia tran phai lon hon 0');
+    }
+    if (Number(dto.floorPrice) > Number(dto.ceilingPrice)) {
+      throw makeError('Gia san khong duoc lon hon gia tran');
+    }
+    if (dto.pricePerUnit < Number(dto.floorPrice) || dto.pricePerUnit > Number(dto.ceilingPrice)) {
+      throw makeError('Gia co so phai nam trong khoang gia san - gia tran');
+    }
+  }
+
+  return { pricingMethod, marketAverageDays, marketSharePercentage };
+};
+
+const buildContractSnapshotHash = (contract: Contract) => createHash('sha256')
+  .update(JSON.stringify({
+    contractCode: contract.contractCode,
+    productId: contract.productId,
+    farmerId: contract.farmerId,
+    enterpriseId: contract.enterpriseId,
+    farmerName: contract.farmerName,
+    enterpriseName: contract.enterpriseName,
+    farmerBusinessName: contract.farmerBusinessName || null,
+    enterpriseBusinessName: contract.enterpriseBusinessName || null,
+    farmerTaxCode: contract.farmerTaxCode || null,
+    enterpriseTaxCode: contract.enterpriseTaxCode || null,
+    farmerEmail: contract.farmerEmail || null,
+    enterpriseEmail: contract.enterpriseEmail || null,
+    farmerPhone: contract.farmerPhone || null,
+    enterprisePhone: contract.enterprisePhone || null,
+    farmerAddress: contract.farmerAddress || null,
+    enterpriseAddress: contract.enterpriseAddress || null,
+    productName: contract.productName,
+    quantity: Number(contract.quantity),
+    unit: contract.unit,
+    pricePerUnit: Number(contract.pricePerUnit),
+    pricingMethod: contract.pricingMethod || 'fixed',
+    floorPrice: contract.floorPrice == null ? null : Number(contract.floorPrice),
+    ceilingPrice: contract.ceilingPrice == null ? null : Number(contract.ceilingPrice),
+    marketPriceAtSigning: contract.marketPriceAtSigning == null ? null : Number(contract.marketPriceAtSigning),
+    marketSharePercentage: contract.marketSharePercentage == null ? null : Number(contract.marketSharePercentage),
+    marketReferenceSource: contract.marketReferenceSource || null,
+    marketReferenceLocation: contract.marketReferenceLocation || null,
+    marketReferenceType: contract.marketReferenceType || null,
+    marketAverageDays: contract.marketAverageDays || 7,
+    priceIncludesTransport: Boolean(contract.priceIncludesTransport),
+    priceIncludesTax: Boolean(contract.priceIncludesTax),
+    priceAdjustmentNotes: contract.priceAdjustmentNotes || null,
+    qualityRequirements: contract.qualityRequirements || null,
+    paymentTerms: contract.paymentTerms,
+    firstPaymentPercentage: Number(contract.firstPaymentPercentage),
+    deliveryDate: getDateKey(contract.deliveryDate),
+    deliveryAddress: contract.deliveryAddress,
+    notes: contract.notes || null,
+  }))
+  .digest('hex');
 
 export interface CancelContractDto {
   reason: string;
@@ -293,6 +403,10 @@ export const createContractProposal = async (
   ensureFutureDeliveryDate(dto.deliveryDate);
 
   const paymentTerms = ensurePaymentTerms(dto.paymentTerms);
+  const pricing = normalizePricingTerms(dto);
+  if (pricing.pricingMethod !== 'fixed' && paymentTerms !== '100_delivery') {
+    throw makeError('Hop dong gia thi truong hoac san-tran phai thanh toan 100% khi nhan hang');
+  }
   // Backend la nguon su that cho cac dieu khoan chuan, khong tin ty le
   // do client gui. Chi dieu khoan custom moi nhan ty le tuy chinh tu request.
   const firstPaymentPercentage = resolveFirstPaymentPercentage(paymentTerms, dto.firstPaymentPercentage);
@@ -344,12 +458,35 @@ export const createContractProposal = async (
 
     farmerName: displayName(farmer),
     enterpriseName: displayName(enterprise),
+    farmerBusinessName: farmer.farmName?.trim(),
+    enterpriseBusinessName: enterprise.companyName?.trim(),
+    farmerTaxCode: farmer.taxCode?.trim(),
+    enterpriseTaxCode: enterprise.taxCode?.trim(),
+    farmerEmail: farmer.email?.trim(),
+    enterpriseEmail: enterprise.email?.trim(),
+    farmerPhone: farmer.phone?.trim(),
+    enterprisePhone: enterprise.phone?.trim(),
+    farmerAddress: snapshotAddress(farmer) || undefined,
+    enterpriseAddress: snapshotAddress(enterprise) || undefined,
     productName: product.name,
 
     quantity: dto.quantity,
     unit: dto.unit || product.unit,
     pricePerUnit: dto.pricePerUnit,
     totalValue,
+    pricingMethod: pricing.pricingMethod,
+    floorPrice: pricing.pricingMethod === 'flexible' ? dto.floorPrice : undefined,
+    ceilingPrice: pricing.pricingMethod === 'flexible' ? dto.ceilingPrice : undefined,
+    marketPriceAtSigning: pricing.pricingMethod !== 'fixed' ? dto.marketPriceAtSigning : undefined,
+    marketSharePercentage: pricing.pricingMethod === 'flexible' ? pricing.marketSharePercentage : undefined,
+    marketReferenceSource: pricing.pricingMethod !== 'fixed' ? dto.marketReferenceSource?.trim() : undefined,
+    marketReferenceLocation: pricing.pricingMethod !== 'fixed' ? dto.marketReferenceLocation?.trim() : undefined,
+    marketReferenceType: pricing.pricingMethod !== 'fixed' ? dto.marketReferenceType : undefined,
+    marketAverageDays: pricing.marketAverageDays,
+    priceIncludesTransport: Boolean(dto.priceIncludesTransport),
+    priceIncludesTax: Boolean(dto.priceIncludesTax),
+    priceAdjustmentNotes: dto.priceAdjustmentNotes?.trim(),
+    qualityRequirements: dto.qualityRequirements?.trim(),
 
     firstPaymentPercentage,
 
@@ -607,7 +744,12 @@ export const getContractForUser = async (id: string, userId: string) => {
   return contract;
 };
 
-export const signContract = async (id: string, userId: string, role: string) => {
+export const signContract = async (
+  id: string,
+  userId: string,
+  role: string,
+  signatureContext: ContractSignatureContext = {}
+) => {
   const result = await runLockedTransaction(
     async (manager) => {
       const txContractRepo = manager.getRepository(Contract);
@@ -642,6 +784,16 @@ export const signContract = async (id: string, userId: string, role: string) => 
         throw makeError('Hop dong khong o trang thai cho phep ky', 409);
       }
 
+      const snapshotHash = buildContractSnapshotHash(contract);
+      if (contract.contractSnapshotHash && contract.contractSnapshotHash !== snapshotHash) {
+        throw makeError('Noi dung hop dong da thay doi sau lan ky truoc. Vui long tao phu luc hoac de xuat moi', 409);
+      }
+      contract.contractSnapshotHash = snapshotHash;
+      contract.signatureVersion = 'farmora-v1';
+      const signatureTime = new Date();
+      const signatureIp = String(signatureContext.ipAddress || '').slice(0, 64) || undefined;
+      const signatureUserAgent = String(signatureContext.userAgent || '').slice(0, 500) || undefined;
+
       if (isFarmer) {
         if (contract.signedByFarmer) throw makeError('Ban da ky hop dong nay roi');
 
@@ -650,12 +802,18 @@ export const signContract = async (id: string, userId: string, role: string) => 
         await getDefaultFarmerBankAccountForPaymentWithManager(manager, contract.farmerId);
 
         contract.signedByFarmer = true;
+        contract.farmerSignedAt = signatureTime;
+        contract.farmerSignatureIp = signatureIp as any;
+        contract.farmerSignatureUserAgent = signatureUserAgent as any;
       } else {
         if (contract.signedByEnterprise) throw makeError('Ban da ky hop dong nay roi');
         if (!contract.signedByFarmer) {
           throw makeError('Cho nong dan xac nhan hop dong truoc khi doanh nghiep ky');
         }
         contract.signedByEnterprise = true;
+        contract.enterpriseSignedAt = signatureTime;
+        contract.enterpriseSignatureIp = signatureIp as any;
+        contract.enterpriseSignatureUserAgent = signatureUserAgent as any;
       }
 
       const bothSigned = contract.signedByFarmer && contract.signedByEnterprise;
@@ -665,7 +823,7 @@ export const signContract = async (id: string, userId: string, role: string) => 
         // inside the same transaction. Two contracts competing for the last stock
         // therefore cannot both succeed on a stale Remaining value.
         await adjustContractProductInventoryWithManager(manager, contract, 'reserve');
-        contract.signedAt = new Date();
+        contract.signedAt = signatureTime;
 
         // Both signatures activate the contract. Freeze fee terms and prepare
         // the first direct bank transfer when the schedule requires it.
@@ -827,7 +985,7 @@ export const cancelContract = async (
           );
         }
         // A direct payment reported as sent or confirmed cannot be silently
-        // cancelled because Preonic does not custody those funds.
+        // cancelled because Farmora does not custody those funds.
         await assertDirectContractHasNoTransferredFundsWithManager(
           manager,
           contract.id

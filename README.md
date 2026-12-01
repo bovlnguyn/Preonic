@@ -210,8 +210,8 @@ active → disputed
 
 Bộ `Preonic Database` chứa:
 
-1. `01_Preonic_V2_CreateDatabase.sql`: tạo database `preonic_v2`, toàn bộ schema trực tiếp, index, constraint, trigger, view, stored procedure và lịch sử migration.
-2. `02_Preonic_V2_SeedData.sql`: tạo 3 tài khoản demo, 10 nông sản có ảnh và 10 hợp đồng mẫu; không tạo tài khoản ngân hàng hoặc giao dịch tài chính giả.
+1. `01_Preonic_V2_CreateDatabase.sql` tạo database `preonic_v2`, 31 bảng, index, constraint, trigger, view và stored procedure.
+2. `02_Preonic_V2_SeedData.sql` tạo 6 tài khoản demo, 10 nông sản có ảnh, 11 hợp đồng mẫu và dữ liệu giao dịch lịch sử phục vụ demo. Tài khoản ngân hàng dùng để nhận tiền cần được khai báo và xác minh qua ứng dụng.
 
 Với database local mới, ưu tiên chạy hai file SQL trên và giữ:
 
@@ -220,6 +220,8 @@ DB_SYNCHRONIZE=false
 ```
 
 Sau khi chạy hai file bootstrap, không chạy `migration:run`. Schema cài mới đã chứa đầy đủ cấu trúc mà backend hiện tại cần.
+
+Với database hiện có còn thiếu `Contracts.PricingMethod` và các cột chữ ký mới, sao lưu database rồi áp dụng riêng migration `AddContractPricingAndSignatureEvidence1794260000000` trong một transaction. Chỉ chạy file seed khi cần dữ liệu demo.
 
 ## 6. Yêu cầu môi trường
 
@@ -329,7 +331,7 @@ FROM dbo.Users
 ORDER BY Role, Email;
 ```
 
-Kết quả mong đợi là 30 bảng ứng dụng, ba tài khoản demo farmer/enterprise/admin, 10 nông sản và 10 hợp đồng mẫu.
+Kết quả mong đợi là 31 bảng ứng dụng, 6 tài khoản demo thuộc ba vai trò, 10 nông sản và 11 hợp đồng mẫu.
 
 ### Bước 4 — Cài đặt backend
 
@@ -482,6 +484,8 @@ Sau khi chạy `Preonic Database/02_Preonic_V2_SeedData.sql`:
 | Vai trò | Email | Mật khẩu |
 | --- | --- | --- |
 | Nông dân | `farmer.demo@preonic.vn` | `password` |
+| Nông dân Bình Thuận | `farmer.binhthuan@preonic.vn` | `password` |
+| Nông dân Đắk Lắk | `farmer.daklak@preonic.vn` | `password` |
 | Doanh nghiệp | `enterprise.demo@preonic.vn` | `password` |
 | Doanh nghiệp thử phí SePay 5.250đ | `enterprise.small@preonic.vn` | `password` |
 | Quản trị viên | `admin.demo@preonic.vn` | `password` |

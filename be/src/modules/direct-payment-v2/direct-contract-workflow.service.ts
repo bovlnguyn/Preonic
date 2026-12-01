@@ -7,6 +7,8 @@ import { Product } from '../../models/Product.entity';
 import { User } from '../../models/User.entity';
 import { makeError } from '../../utils/error.util';
 import { getHarvestEligibility } from '../../utils/harvet.util';
+import { UNIT_TO_KG } from '../../constants';
+import { calculateContractSettlementPrice } from '../../utils/contract-pricing.util';
 import { notifyContractEmail as notifyEmail } from '../../utils/notify.util';
 import { lockByIdOrFail, runLockedTransaction } from '../../utils/transaction-lock.util';
 import { buildDirectPaymentPlan } from './payment-plan';
@@ -95,7 +97,6 @@ const notifyPartner = async (params: {
   type: string;
   title: string;
   message: string;
-  severity?: 'info' | 'warning' | 'success' | 'error';
 }) => {
   await notificationRepo().save(notificationRepo().create({
     userId: params.partnerId,
@@ -104,7 +105,7 @@ const notifyPartner = async (params: {
     message: params.message,
     relatedId: params.contractId,
     relatedModel: 'Contract',
-    severity: params.severity ?? 'info',
+    severity: 'info',
     isRead: false,
     emailSent: false,
   }));
@@ -250,7 +251,8 @@ export const markDirectContractShipped = async (
 export const acceptDirectContractDelivery = async (
   contractId: string,
   enterpriseUserId: string,
-  note?: string
+  note?: string,
+  marketPriceAtDeliveryPerKg?: number
 ) => {
   const result = await runLockedTransaction(async (manager) => {
     const contract = await lockByIdOrFail(
@@ -284,6 +286,46 @@ export const acceptDirectContractDelivery = async (
 
     if (contract.deliveryStatus !== 'shipping') {
       throw makeError('Nông dân chưa xác nhận hàng đang được giao', 409);
+    }
+
+    const pricingMethod = contract.pricingMethod || 'fixed';
+    if (pricingMethod !== 'fixed') {
+      const observedPricePerKg = Number(marketPriceAtDeliveryPerKg);
+      if (!Number.isFinite(observedPricePerKg) || observedPricePerKg <= 0) {
+        throw makeError('Vui lòng nhập giá thị trường hợp lệ tại kỳ giao hàng', 400);
+      }
+
+      // Giá trong Contract được lưu theo đơn vị của hợp đồng; màn hình nhận hàng
+      // luôn nhập VND/kg để người dùng không phải tự quy đổi tạ/tấn.
+      const unitFactor = UNIT_TO_KG[contract.unit || 'kg'] || 1;
+      const observedPricePerUnit = observedPricePerKg * unitFactor;
+      let settlement;
+      try {
+        settlement = calculateContractSettlementPrice({
+          pricingMethod,
+          basePrice: Number(contract.pricePerUnit),
+          marketPriceAtSigning: Number(contract.marketPriceAtSigning || 0),
+          marketPriceAtDelivery: observedPricePerUnit,
+          marketSharePercentage: Number(contract.marketSharePercentage || 0),
+          floorPrice: Number(contract.floorPrice || 0),
+          ceilingPrice: Number(contract.ceilingPrice || 0),
+        });
+      } catch (error: any) {
+        throw makeError(error?.message || 'Không thể chốt giá kỳ giao hàng', 409);
+      }
+
+      const finalTotal = Math.round(Number(contract.quantity) * settlement.finalPrice);
+      const paidAmount = Math.round(Number(contract.paidAmount || 0));
+      if (finalTotal < paidAmount) {
+        throw makeError('Giá trị sau chốt thấp hơn số tiền đã thanh toán; cần lập phụ lục xử lý chênh lệch', 409);
+      }
+
+      contract.marketPriceAtDelivery = observedPricePerUnit;
+      contract.finalPricePerUnit = settlement.finalPrice;
+      contract.totalValue = finalTotal;
+      contract.remainingAmount = Math.max(0, finalTotal - paidAmount);
+    } else {
+      contract.finalPricePerUnit = Number(contract.pricePerUnit);
     }
 
     const now = new Date();
@@ -335,7 +377,6 @@ export const acceptDirectContractDelivery = async (
       message:
         `Doanh nghiệp đã xác nhận nhận hàng của hợp đồng ` +
         `${result.contract.contractCode}.${paymentSuffix}`,
-      severity: 'success',
     });
   }
 

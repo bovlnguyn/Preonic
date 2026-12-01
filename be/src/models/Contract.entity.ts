@@ -47,6 +47,36 @@ export class Contract {
   @Column({ name: 'EnterpriseName', type: 'nvarchar', length: 200, nullable: true })
   enterpriseName: string;
 
+  @Column({ name: 'FarmerBusinessName', type: 'nvarchar', length: 255, nullable: true })
+  farmerBusinessName: string;
+
+  @Column({ name: 'EnterpriseBusinessName', type: 'nvarchar', length: 255, nullable: true })
+  enterpriseBusinessName: string;
+
+  @Column({ name: 'FarmerTaxCode', type: 'nvarchar', length: 20, nullable: true })
+  farmerTaxCode: string;
+
+  @Column({ name: 'EnterpriseTaxCode', type: 'nvarchar', length: 20, nullable: true })
+  enterpriseTaxCode: string;
+
+  @Column({ name: 'FarmerEmail', type: 'nvarchar', length: 255, nullable: true })
+  farmerEmail: string;
+
+  @Column({ name: 'EnterpriseEmail', type: 'nvarchar', length: 255, nullable: true })
+  enterpriseEmail: string;
+
+  @Column({ name: 'FarmerPhone', type: 'nvarchar', length: 20, nullable: true })
+  farmerPhone: string;
+
+  @Column({ name: 'EnterprisePhone', type: 'nvarchar', length: 20, nullable: true })
+  enterprisePhone: string;
+
+  @Column({ name: 'FarmerAddress', type: 'nvarchar', length: 500, nullable: true })
+  farmerAddress: string;
+
+  @Column({ name: 'EnterpriseAddress', type: 'nvarchar', length: 500, nullable: true })
+  enterpriseAddress: string;
+
   @Column({ name: 'ProductName', type: 'nvarchar', length: 255, nullable: true })
   productName: string;
 
@@ -62,6 +92,51 @@ export class Contract {
 
   @Column({ name: 'TotalValue', type: 'decimal', precision: 18, scale: 2 })
   totalValue: number;
+
+  @Column({ name: 'PricingMethod', type: 'nvarchar', length: 20, default: 'fixed' })
+  pricingMethod: 'fixed' | 'market' | 'flexible';
+
+  @Column({ name: 'FloorPrice', type: 'decimal', precision: 18, scale: 2, nullable: true })
+  floorPrice: number;
+
+  @Column({ name: 'CeilingPrice', type: 'decimal', precision: 18, scale: 2, nullable: true })
+  ceilingPrice: number;
+
+  @Column({ name: 'MarketPriceAtSigning', type: 'decimal', precision: 18, scale: 2, nullable: true })
+  marketPriceAtSigning: number;
+
+  @Column({ name: 'MarketPriceAtDelivery', type: 'decimal', precision: 18, scale: 2, nullable: true })
+  marketPriceAtDelivery: number;
+
+  @Column({ name: 'FinalPricePerUnit', type: 'decimal', precision: 18, scale: 2, nullable: true })
+  finalPricePerUnit: number;
+
+  @Column({ name: 'MarketSharePercentage', type: 'decimal', precision: 5, scale: 2, nullable: true })
+  marketSharePercentage: number;
+
+  @Column({ name: 'MarketReferenceSource', type: 'nvarchar', length: 500, nullable: true })
+  marketReferenceSource: string;
+
+  @Column({ name: 'MarketReferenceLocation', type: 'nvarchar', length: 255, nullable: true })
+  marketReferenceLocation: string;
+
+  @Column({ name: 'MarketReferenceType', type: 'nvarchar', length: 20, nullable: true })
+  marketReferenceType: 'wholesale' | 'retail';
+
+  @Column({ name: 'MarketAverageDays', type: 'int', default: 7 })
+  marketAverageDays: number;
+
+  @Column({ name: 'PriceIncludesTransport', type: 'bit', default: false })
+  priceIncludesTransport: boolean;
+
+  @Column({ name: 'PriceIncludesTax', type: 'bit', default: false })
+  priceIncludesTax: boolean;
+
+  @Column({ name: 'PriceAdjustmentNotes', type: 'nvarchar', length: 'max', nullable: true })
+  priceAdjustmentNotes: string;
+
+  @Column({ name: 'QualityRequirements', type: 'nvarchar', length: 'max', nullable: true })
+  qualityRequirements: string;
 
   @Column({ name: 'FirstPaymentPercentage', type: 'decimal', precision: 5, scale: 2, nullable: true })
   firstPaymentPercentage: number;
@@ -97,6 +172,30 @@ export class Contract {
 
   @Column({ name: 'SignedAt', type: 'datetime2', nullable: true })
   signedAt: Date;
+
+  @Column({ name: 'FarmerSignedAt', type: 'datetime2', nullable: true })
+  farmerSignedAt: Date;
+
+  @Column({ name: 'EnterpriseSignedAt', type: 'datetime2', nullable: true })
+  enterpriseSignedAt: Date;
+
+  @Column({ name: 'ContractSnapshotHash', type: 'nvarchar', length: 64, nullable: true })
+  contractSnapshotHash: string;
+
+  @Column({ name: 'SignatureVersion', type: 'nvarchar', length: 20, default: 'farmora-v1' })
+  signatureVersion: string;
+
+  @Column({ name: 'FarmerSignatureIp', type: 'nvarchar', length: 64, nullable: true })
+  farmerSignatureIp: string;
+
+  @Column({ name: 'EnterpriseSignatureIp', type: 'nvarchar', length: 64, nullable: true })
+  enterpriseSignatureIp: string;
+
+  @Column({ name: 'FarmerSignatureUserAgent', type: 'nvarchar', length: 500, nullable: true })
+  farmerSignatureUserAgent: string;
+
+  @Column({ name: 'EnterpriseSignatureUserAgent', type: 'nvarchar', length: 500, nullable: true })
+  enterpriseSignatureUserAgent: string;
 
   @Column({ name: 'CompletedAt', type: 'datetime2', nullable: true })
   completedAt: Date;

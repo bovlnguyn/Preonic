@@ -331,13 +331,26 @@ export const handOrderToCarrier = async (
   return order;
 };
 
-export const confirmOrderReceived = async (orderId: string, enterpriseId: string, note?: unknown) => {
+export const confirmOrderReceived = async (
+  orderId: string,
+  enterpriseId: string,
+  input: { note?: unknown; marketPriceAtDelivery?: unknown } = {}
+) => {
   const order = await loadOrder(orderId);
   if (order.contract.enterpriseId !== enterpriseId) throw makeError('Chỉ doanh nghiệp của đơn hàng mới được xác nhận nhận hàng', 403);
   if (order.stage === 'delivered' || order.stage === 'completed') return order;
   if (order.stage !== 'in_transit') throw makeError('Đơn hàng chưa ở trạng thái đang vận chuyển', 409);
 
-  await acceptDirectContractDelivery(order.contractId, enterpriseId, cleanText(note, 500, 'Ghi chú') || undefined);
+  const rawMarketPrice = input.marketPriceAtDelivery;
+  const marketPriceAtDelivery = rawMarketPrice == null || rawMarketPrice === ''
+    ? undefined
+    : Number(rawMarketPrice);
+  await acceptDirectContractDelivery(
+    order.contractId,
+    enterpriseId,
+    cleanText(input.note, 500, 'Ghi chú') || undefined,
+    marketPriceAtDelivery
+  );
   const now = new Date();
   order.stage = 'delivered';
   order.enterpriseReceivedAt = now;

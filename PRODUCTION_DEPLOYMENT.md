@@ -1,4 +1,4 @@
-# PreOnic production checklist
+# Farmora production checklist
 
 ## Kiến trúc triển khai
 
@@ -46,7 +46,7 @@ và trả một trong các dạng tương thích:
 
 ## Trước khi mở người dùng
 
-1. Drop và tạo lại database bằng `Preonic Database/01_Preonic_V2_CreateDatabase.sql`, sau đó chạy `02_Preonic_V2_SeedData.sql` nếu cần demo data.
+1. Với database trống, chạy `Preonic Database/01_Preonic_V2_CreateDatabase.sql`. Chỉ chạy `02_Preonic_V2_SeedData.sql` trên môi trường demo. Với database đã có dữ liệu, sao lưu và áp dụng migration cần thiết trước khi triển khai API.
 2. Chạy `npm ci && npm run build` trong `be`, rồi `npm test -- --runInBand`.
 3. Chạy `npm ci && npm run build` trong `fe`, rồi `npm test -- --watchAll=false`.
 4. Kiểm tra `/health`, đăng nhập/refresh sau khi đóng mở trình duyệt, upload ảnh, ký một hợp đồng, chuyển khoản thử, xác nhận tiền, bảng kê phí, báo cáo dòng tiền và cả hai trang AI.

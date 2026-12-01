@@ -169,6 +169,40 @@
   font-weight: 650;
 }
 
+.cdv-card__header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cdv-download {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 12px;
+  border: 1px solid rgba(21, 128, 61, .2);
+  border-radius: 11px;
+  color: #0b7042;
+  background: #f3faef;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 850;
+  cursor: pointer;
+  transition: transform .18s ease, border-color .18s ease, background .18s ease;
+}
+
+.cdv-download:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: rgba(21, 128, 61, .42);
+  background: #e9f8df;
+}
+
+.cdv-download:disabled { opacity: .6; cursor: wait; }
+
 .cdv-badge {
   display: inline-flex;
   align-items: center;
@@ -229,6 +263,33 @@
   grid-template-columns: 1fr 1fr;
   gap: 14px;
   margin-top: 18px;
+}
+
+.cdv-evidence {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 1px dashed rgba(21,128,61,.3);
+  border-radius: 14px;
+  color: #17653d;
+  background: #f4fbf1;
+}
+
+.cdv-evidence > svg { font-size: 20px; }
+.cdv-evidence > div { display: grid; gap: 2px; min-width: 0; }
+.cdv-evidence strong { font-size: 12px; }
+.cdv-evidence span { overflow-wrap: anywhere; color: #68806f; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 9px; }
+
+.cdv-pdf-source {
+  position: fixed;
+  top: 0;
+  left: -12000px;
+  width: 794px;
+  opacity: 1;
+  pointer-events: none;
 }
 
 .cdv-sig {
@@ -511,6 +572,7 @@
 @media (max-width: 640px) {
   .cdv-top,
   .cdv-card__header,
+  .cdv-card__header-actions,
   .cdv-signatures,
   .cdv-summary__row,
   .cdv-actions,
@@ -534,6 +596,8 @@
   .cdv-message-btn {
     width: 100%;
   }
+
+  .cdv-download { width: 100%; }
 }
 
 @media (max-width: 620px) {
@@ -589,6 +653,12 @@
 .cdv-page--enterprise .cdv-btn--primary {
   background: linear-gradient(135deg, #3b82f6, #1d4ed8);
   box-shadow: 0 14px 24px rgba(37, 99, 235, 0.2);
+}
+
+.cdv-page--enterprise .cdv-download {
+  color: #1d4ed8;
+  border-color: rgba(37,99,235,.2);
+  background: #eff6ff;
 }
 
 .cdv-page--enterprise .cdv-modal__field textarea:focus {

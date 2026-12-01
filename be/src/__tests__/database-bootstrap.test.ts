@@ -7,6 +7,30 @@ const readWorkspaceFile = (relativePath: string) =>
 describe('Fresh database bootstrap data', () => {
   const seedSql = readWorkspaceFile('Preonic Database/02_Preonic_V2_SeedData.sql');
 
+  test('keeps contract pricing and electronic-signature fields in both team database files', () => {
+    const schemaSql = readWorkspaceFile('Preonic Database/01_Preonic_V2_CreateDatabase.sql');
+    const requiredColumns = [
+      'PricingMethod',
+      'FloorPrice',
+      'CeilingPrice',
+      'MarketPriceAtSigning',
+      'MarketPriceAtDelivery',
+      'FinalPricePerUnit',
+      'ContractSnapshotHash',
+      'FarmerSignedAt',
+      'EnterpriseSignedAt',
+      'FarmerBusinessName',
+      'EnterpriseBusinessName',
+    ];
+
+    requiredColumns.forEach((column) => {
+      expect(schemaSql).toContain(column);
+      expect(seedSql).toContain(`COL_LENGTH('dbo.Contracts','${column}')`);
+    });
+    expect(schemaSql).toContain('CK_Contracts_PricingMethod');
+    expect(seedSql).toContain('CK_Contracts_PricingMethod');
+  });
+
   test('provides ten demo products, each with a distinct public image URL', () => {
     const productIds = new Set(
       [...seedSql.matchAll(/'((?:10000000-0000-4000-8000-0000000000)\d{2})'/g)]

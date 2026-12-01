@@ -66,6 +66,16 @@ const formatOrder = (order: any) => ({
     quantity: order.contract.quantity,
     unit: order.contract.unit,
     totalValue: order.contract.totalValue,
+    pricePerUnit: order.contract.pricePerUnit,
+    pricingMethod: order.contract.pricingMethod,
+    floorPrice: order.contract.floorPrice,
+    ceilingPrice: order.contract.ceilingPrice,
+    marketPriceAtSigning: order.contract.marketPriceAtSigning,
+    marketPriceAtDelivery: order.contract.marketPriceAtDelivery,
+    finalPricePerUnit: order.contract.finalPricePerUnit,
+    marketSharePercentage: order.contract.marketSharePercentage,
+    marketReferenceSource: order.contract.marketReferenceSource,
+    marketReferenceLocation: order.contract.marketReferenceLocation,
     paidAmount: order.contract.paidAmount,
     remainingAmount: order.contract.remainingAmount,
     deliveryDate: order.contract.deliveryDate,
@@ -160,7 +170,7 @@ export const handoverOrder = async (req: AuthRequest, res: Response) => {
 
 export const receiveOrder = async (req: AuthRequest, res: Response) => {
   try {
-    const order = await confirmOrderReceived(req.params.id, req.user!.id, req.body?.note);
+    const order = await confirmOrderReceived(req.params.id, req.user!.id, req.body || {});
     return res.json({ success: true, message: 'Đã xác nhận doanh nghiệp nhận hàng', data: { order: formatOrder(order) } });
   } catch (error: any) {
     return sendError(res, error, 'Không thể xác nhận nhận hàng');

@@ -195,7 +195,10 @@ export const acceptContractDelivery = async (
     const result = await acceptDirectContractDelivery(
       req.params.id,
       req.user!.id,
-      req.body?.note
+      req.body?.note,
+      req.body?.marketPriceAtDelivery == null
+        ? undefined
+        : Number(req.body.marketPriceAtDelivery)
     );
 
     return res.status(200).json({

@@ -1,4 +1,4 @@
-# PreOnic — hướng dẫn setup nhanh
+# Farmora — hướng dẫn setup nhanh
 
 Tài liệu đầy đủ và cập nhật nằm trong [README.md](./README.md). Hệ thống hiện dùng thanh toán tiền hàng trực tiếp từ doanh nghiệp đến tài khoản ngân hàng của nông dân; phí dịch vụ được ghi vào sổ phí riêng và thanh toán ngay hoặc theo bảng kê tháng.
 
@@ -16,7 +16,7 @@ Chạy theo thứ tự trong SQL Server Management Studio hoặc Azure Data Stud
 1. `Preonic Database/01_Preonic_V2_CreateDatabase.sql`
 2. `Preonic Database/02_Preonic_V2_SeedData.sql`
 
-Database được tạo là `preonic_v2`. Script đầu tạo trực tiếp 27 bảng ứng dụng ở trạng thái cuối; script sau thêm 3 tài khoản, 10 nông sản có ảnh và 10 hợp đồng demo. Seed không tạo tài khoản ngân hàng hoặc dữ liệu dòng tiền giả. Không chạy migration sau hai script này.
+Database được tạo là `preonic_v2`. Script đầu tạo 31 bảng ứng dụng. Script sau thêm 6 tài khoản, 10 nông sản có ảnh, 11 hợp đồng demo và dữ liệu giao dịch lịch sử để thử nghiệm. Chạy hai script này cho môi trường demo mới. Với database đang dùng, tham khảo phần bootstrap và migration trong README.
 
 ## 2. Chạy backend
 

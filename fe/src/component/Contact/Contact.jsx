@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { FiCheckCircle, FiMail, FiMessageCircle, FiPhone, FiSend } from "react-icons/fi";
+import { FiCheckCircle, FiClock, FiMail, FiMessageCircle, FiPhone, FiSend } from "react-icons/fi";
 
 import Header from "../Common/Header";
 import Footer from "../Common/Footer";
@@ -46,10 +46,32 @@ function Contact() {
     <div className="public-contact-page public-contact-page--compact">
       <Header />
       <motion.section className="pc-page-hero" initial="hidden" animate="show" variants={fadeUp}>
+        <div className="pc-page-hero__grain" aria-hidden="true" />
         <div className="pc-container pc-page-hero__inner">
-          <span className="pc-page-hero__eyebrow"><FiMessageCircle /> Kết nối cùng Farmora</span>
-          <h1>Liên hệ và nhận tư vấn</h1>
-          <p>Một kênh hỗ trợ thống nhất cho tài khoản, nguồn cung, hợp đồng và thanh toán.</p>
+          <div className="pc-page-hero__copy">
+            <span className="pc-page-hero__eyebrow"><FiMessageCircle /> Kết nối cùng Farmora</span>
+            <h1>Liên hệ nhanh,<span>đồng hành rõ ràng.</span></h1>
+            <p>Gửi một yêu cầu duy nhất cho tài khoản, nguồn cung, hợp đồng hoặc thanh toán. Farmora sẽ phản hồi qua email bạn cung cấp.</p>
+            <div className="pc-page-hero__facts">
+              <div><strong>01</strong><span>biểu mẫu thống nhất</span></div>
+              <div><strong>Email</strong><span>phản hồi trực tiếp</span></div>
+              <div><strong>2</strong><span>kênh liên hệ trực tiếp</span></div>
+            </div>
+          </div>
+          <div className="pc-contact-radar" aria-label="Các kênh hỗ trợ Farmora">
+            <div className="pc-contact-radar__ring" />
+            <div className="pc-contact-radar__ring pc-contact-radar__ring--two" />
+            <div className="pc-contact-radar__center"><FiMessageCircle /><strong>Farmora</strong><small>Trung tâm hỗ trợ</small></div>
+            <a className="pc-contact-radar__node pc-contact-radar__node--mail" href={`mailto:${COMPANY.SUPPORT_EMAIL}`}>
+              <FiMail /><span>Email</span><small>{COMPANY.SUPPORT_EMAIL}</small>
+            </a>
+            <a className="pc-contact-radar__node pc-contact-radar__node--phone" href={`tel:${COMPANY.HOTLINE}`}>
+              <FiPhone /><span>Hotline</span><small>{COMPANY.HOTLINE}</small>
+            </a>
+            <div className="pc-contact-radar__node pc-contact-radar__node--response">
+              <FiClock /><span>Phản hồi</span><small>Theo thứ tự tiếp nhận</small>
+            </div>
+          </div>
         </div>
       </motion.section>
       <main className="pc-compact-main">

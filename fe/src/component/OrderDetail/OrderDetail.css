@@ -51,6 +51,12 @@
 .order-request-alert { display: flex; gap: 10px; padding: 13px; border: 1px solid #fde68a; border-radius: 14px; color: #92400e; background: #fffbeb; }
 .order-request-alert div { display: grid; gap: 3px; }
 .order-request-alert span, .order-action-copy, .order-complete-box span { color: #64748b; font-size: 13px; line-height: 1.5; }
+.order-settlement-box { display: grid; gap: 10px; padding: 16px; border: 1px solid color-mix(in srgb, var(--order-accent) 20%, #dbe3ec); border-radius: 18px; background: linear-gradient(145deg, var(--order-soft), #fff); }
+.order-settlement-box > strong { color: var(--order-deep); font-size: 17px; }
+.order-settlement-box > p { margin: 0; color: #64748b; font-size: 12px; line-height: 1.5; }
+.order-settlement-preview { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 12px; border-radius: 12px; background: #fff; }
+.order-settlement-preview span { color: #64748b; font-size: 12px; }
+.order-settlement-preview strong { color: var(--order-accent); font-size: 16px; }
 .order-complete-box { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-top: 4px; padding: 14px; border-radius: 16px; background: #f0fdf4; }
 .order-complete-box > div { display: grid; gap: 3px; }
 .order-map-card { overflow: hidden; }

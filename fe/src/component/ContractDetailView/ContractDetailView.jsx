@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { FiArrowLeft, FiCheck, FiX, FiAlertTriangle, FiMessageCircle, FiShield, FiTrash2 } from 'react-icons/fi';
+import { FiArrowLeft, FiCheck, FiX, FiAlertTriangle, FiMessageCircle, FiShield, FiTrash2, FiDownload, FiTrendingUp } from 'react-icons/fi';
 import contractService from '../../services/contract.service';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
@@ -10,6 +10,8 @@ import ContractFlow from '../ContractFlow/ContractFlow';
 import DirectPaymentPanel from '../DirectPaymentPanel/DirectPaymentPanel';
 import FarmerSectionHeader from '../FarmerDashboard/components/SectionHeader';
 import EnterpriseSectionHeader from '../EnterpriseDashboard/components/SectionHeader';
+import ContractDocument, { PRICING_METHOD_LABELS } from '../ContractDocument/ContractDocument';
+import { downloadContractPdf } from '../../utils/contractPdf';
 import './ContractDetailView.css';
 
 const FLOW_STEPS = [
@@ -174,6 +176,8 @@ export default function ContractDetailView() {
   const [showCancelModal, setShowCancelModal]   = useState(false); // popup hủy HĐ
   const [showConfirmCancel, setShowConfirmCancel] = useState(false); // popup xác nhận hủy
   const [showDeleteModal, setShowDeleteModal]   = useState(false); // popup xóa HĐ nháp
+  const [exporting, setExporting]               = useState(false);
+  const contractDocumentRef = useRef(null);
 
   const backPath = user?.role === 'farmer' ? '/farmer/contracts' : '/enterprise/contracts';
   const isFarmer = user?.role === 'farmer';
@@ -187,6 +191,18 @@ export default function ContractDetailView() {
   };
 
   useEffect(load, [id]);
+
+  const handleDownload = async () => {
+    setExporting(true);
+    try {
+      await downloadContractPdf(contractDocumentRef.current, contract?.contractCode);
+      toast.success('Đã tạo bản hợp đồng PDF để tải về máy');
+    } catch (err) {
+      toast.error(err?.message || 'Không thể tạo bản hợp đồng PDF lúc này.');
+    } finally {
+      setExporting(false);
+    }
+  };
 
   // Gửi đề xuất (draft) cho nông dân
   const handleSubmit = async () => {
@@ -409,9 +425,14 @@ export default function ContractDetailView() {
             <h3>HỢP ĐỒNG BAO TIÊU NÔNG SẢN</h3>
             <p>Số: {contract.contractCode}</p>
           </div>
-          <span className={`cdv-badge cdv-badge--${contract.status}`}>
-            {resolveContractStatusLabel(contract)}
-          </span>
+          <div className="cdv-card__header-actions">
+            <button type="button" className="cdv-download" onClick={handleDownload} disabled={exporting}>
+              <FiDownload /> {exporting ? 'Đang tạo PDF...' : 'Tải hợp đồng'}
+            </button>
+            <span className={`cdv-badge cdv-badge--${contract.status}`}>
+              {resolveContractStatusLabel(contract)}
+            </span>
+          </div>
         </div>
 
         {/* Thông tin hợp đồng */}
@@ -420,7 +441,21 @@ export default function ContractDetailView() {
           <div className="cdv-summary__row"><span>Nông dân:</span><strong>{contract.farmer?.name}</strong></div>
           <div className="cdv-summary__row"><span>Sản phẩm:</span><strong>{contract.product?.name}</strong></div>
           <div className="cdv-summary__row"><span>Số lượng:</span><strong>{contract.quantity} {contract.unit}</strong></div>
-          <div className="cdv-summary__row"><span>Đơn giá:</span><strong>{fmtMoney(contract.pricePerUnit)}/{contract.unit}</strong></div>
+          <div className="cdv-summary__row"><span>Giá cơ sở:</span><strong>{fmtMoney(contract.pricePerUnit)}/{contract.unit}</strong></div>
+          <div className="cdv-summary__row"><span>Phương pháp giá:</span><strong>{PRICING_METHOD_LABELS[contract.pricingMethod || 'fixed']}</strong></div>
+          {contract.pricingMethod === 'flexible' && (
+            <>
+              <div className="cdv-summary__row"><span>Biên độ bảo vệ:</span><strong>{fmtMoney(contract.floorPrice)} – {fmtMoney(contract.ceilingPrice)}/{contract.unit}</strong></div>
+              <div className="cdv-summary__row"><span>Tỷ lệ chia sẻ biến động:</span><strong>{Number(contract.marketSharePercentage || 50).toLocaleString('vi-VN')}%</strong></div>
+            </>
+          )}
+          {contract.pricingMethod !== 'fixed' && (
+            <>
+              <div className="cdv-summary__row"><span>Giá tham chiếu lúc ký:</span><strong>{fmtMoney(contract.marketPriceAtSigning)}/{contract.unit}</strong></div>
+              <div className="cdv-summary__row"><span>Nguồn giá tham chiếu:</span><strong>{contract.marketReferenceSource || 'Chưa cập nhật'} · {contract.marketReferenceLocation || 'Chưa cập nhật'}</strong></div>
+              <div className="cdv-summary__row"><span>Cách lấy giá:</span><strong>{contract.marketReferenceType === 'retail' ? 'Giá bán lẻ' : 'Giá bán sỉ'} · Trung bình {contract.marketAverageDays || 7} ngày</strong></div>
+            </>
+          )}
           <div className="cdv-summary__row"><span>Ngày giao hàng:</span><strong>{fmtDate(contract.deliveryDate)}</strong></div>
           <div className="cdv-summary__row">
             <span>Lịch thanh toán:</span>
@@ -432,6 +467,8 @@ export default function ContractDetailView() {
           </div>
           {contract.farmLocation && <div className="cdv-summary__row"><span>Khu vực:</span><strong>{contract.farmLocation}</strong></div>}
           {contract.deliveryAddress && <div className="cdv-summary__row"><span>Địa chỉ giao hàng:</span><strong>{contract.deliveryAddress}</strong></div>}
+          {contract.qualityRequirements && <div className="cdv-summary__row"><span>Tiêu chuẩn chất lượng:</span><strong>{contract.qualityRequirements}</strong></div>}
+          {contract.priceAdjustmentNotes && <div className="cdv-summary__row"><span>Quy tắc giá dự phòng:</span><strong>{contract.priceAdjustmentNotes}</strong></div>}
           {contract.notes && <div className="cdv-summary__row"><span>Ghi chú:</span><strong>{contract.notes}</strong></div>}
           <hr className="cdv-divider" />
           <div className="cdv-summary__row cdv-summary__row--total"><span>Tổng giá trị:</span><strong>{fmtMoney(contract.totalValue)}</strong></div>
@@ -471,7 +508,7 @@ export default function ContractDetailView() {
             <strong className="cdv-sig__name">{contract.enterprise?.name}</strong>
             <span className="cdv-sig__status">
               {contract.signedByEnterprise
-                ? <><FiCheck size={12} /> Đã ký{contract.signedAt ? ` · ${fmtDate(contract.signedAt)}` : ''}</>
+                ? <><FiCheck size={12} /> Đã ký{contract.enterpriseSignedAt ? ` · ${new Date(contract.enterpriseSignedAt).toLocaleString('vi-VN')}` : ''}</>
                 : 'Chưa ký'}
             </span>
           </div>
@@ -480,11 +517,18 @@ export default function ContractDetailView() {
             <strong className="cdv-sig__name">{contract.farmer?.name}</strong>
             <span className="cdv-sig__status">
               {contract.signedByFarmer
-                ? <><FiCheck size={12} /> Đã ký{contract.signedAt ? ` · ${fmtDate(contract.signedAt)}` : ''}</>
+                ? <><FiCheck size={12} /> Đã ký{contract.farmerSignedAt ? ` · ${new Date(contract.farmerSignedAt).toLocaleString('vi-VN')}` : ''}</>
                 : 'Chưa ký'}
             </span>
           </div>
         </div>
+
+        {contract.contractSnapshotHash && (
+          <div className="cdv-evidence" role="note">
+            <FiTrendingUp />
+            <div><strong>Dấu vết hợp đồng điện tử</strong><span>SHA-256: {contract.contractSnapshotHash}</span></div>
+          </div>
+        )}
 
         {/* Thông báo lý do hủy */}
         {contract.status === 'cancelled' && contract.cancelReason && (
@@ -603,6 +647,13 @@ export default function ContractDetailView() {
           </div>
         </div>
       )}
+      </div>
+
+      <div className="cdv-pdf-source" aria-hidden="true">
+        <ContractDocument
+          ref={contractDocumentRef}
+          contract={{ ...contract, paymentTermsLabel: resolvePaymentTermsLabel(contract) }}
+        />
       </div>
 
       {/* Modal xóa hợp đồng nháp */}

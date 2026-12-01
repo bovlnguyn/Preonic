@@ -31,6 +31,19 @@ const buildDto = (body: any) => {
     deliveryAddress: body.deliveryAddress ?? terms.deliveryAddress,
 
     firstPaymentPercentage: toNumber(body.firstPaymentPercentage ?? payment.firstPaymentPercentage),
+    pricingMethod: body.pricingMethod ?? terms.pricingMethod,
+    floorPrice: toNumber(body.floorPrice ?? terms.floorPrice),
+    ceilingPrice: toNumber(body.ceilingPrice ?? terms.ceilingPrice),
+    marketPriceAtSigning: toNumber(body.marketPriceAtSigning ?? terms.marketPriceAtSigning),
+    marketSharePercentage: toNumber(body.marketSharePercentage ?? terms.marketSharePercentage),
+    marketReferenceSource: body.marketReferenceSource ?? terms.marketReferenceSource,
+    marketReferenceLocation: body.marketReferenceLocation ?? terms.marketReferenceLocation,
+    marketReferenceType: body.marketReferenceType ?? terms.marketReferenceType,
+    marketAverageDays: toNumber(body.marketAverageDays ?? terms.marketAverageDays),
+    priceIncludesTransport: body.priceIncludesTransport ?? terms.priceIncludesTransport,
+    priceIncludesTax: body.priceIncludesTax ?? terms.priceIncludesTax,
+    priceAdjustmentNotes: body.priceAdjustmentNotes ?? terms.priceAdjustmentNotes,
+    qualityRequirements: body.qualityRequirements ?? terms.qualityRequirements,
 
     insuranceEnabled: body.insuranceEnabled ?? insurance.enabled ?? Boolean(insuranceEnterprise),
     insuranceProvider: insuranceEnterprise?.insuranceCompany ?? (body.insuranceProvider ?? insurance.provider),
@@ -58,16 +71,41 @@ const formatContract = (contract: any) => ({
   farmer: {
     id: contract.farmerId,
     name: contract.farmerName,
+    businessName: contract.farmerBusinessName,
+    taxCode: contract.farmerTaxCode,
+    email: contract.farmerEmail,
+    phone: contract.farmerPhone,
+    address: contract.farmerAddress,
   },
   enterprise: {
     id: contract.enterpriseId,
     name: contract.enterpriseName,
+    businessName: contract.enterpriseBusinessName,
+    taxCode: contract.enterpriseTaxCode,
+    email: contract.enterpriseEmail,
+    phone: contract.enterprisePhone,
+    address: contract.enterpriseAddress,
   },
 
   quantity: contract.quantity,
   unit: contract.unit,
   pricePerUnit: contract.pricePerUnit,
   totalValue: contract.totalValue,
+  pricingMethod: contract.pricingMethod,
+  floorPrice: contract.floorPrice,
+  ceilingPrice: contract.ceilingPrice,
+  marketPriceAtSigning: contract.marketPriceAtSigning,
+  marketPriceAtDelivery: contract.marketPriceAtDelivery,
+  finalPricePerUnit: contract.finalPricePerUnit,
+  marketSharePercentage: contract.marketSharePercentage,
+  marketReferenceSource: contract.marketReferenceSource,
+  marketReferenceLocation: contract.marketReferenceLocation,
+  marketReferenceType: contract.marketReferenceType,
+  marketAverageDays: contract.marketAverageDays,
+  priceIncludesTransport: contract.priceIncludesTransport,
+  priceIncludesTax: contract.priceIncludesTax,
+  priceAdjustmentNotes: contract.priceAdjustmentNotes,
+  qualityRequirements: contract.qualityRequirements,
 
   firstPaymentPercentage: contract.firstPaymentPercentage,
 
@@ -94,6 +132,10 @@ const formatContract = (contract: any) => ({
   signedByFarmer: contract.signedByFarmer,
   signedByEnterprise: contract.signedByEnterprise,
   signedAt: contract.signedAt,
+  farmerSignedAt: contract.farmerSignedAt,
+  enterpriseSignedAt: contract.enterpriseSignedAt,
+  contractSnapshotHash: contract.contractSnapshotHash,
+  signatureVersion: contract.signatureVersion,
 
   cancelReason: contract.cancelReason,
   cancelledAt: contract.cancelledAt,
@@ -205,7 +247,11 @@ export const signContract = async (req: AuthRequest, res: Response) => {
     const contract = await contractService.signContract(
       req.params.id,
       req.user!.id,
-      req.user!.role
+      req.user!.role,
+      {
+        ipAddress: req.ip,
+        userAgent: req.get('user-agent'),
+      }
     );
 
     res.status(200).json({

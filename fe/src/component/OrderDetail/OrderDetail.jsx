@@ -31,6 +31,7 @@ const fmtDate = (value, withTime = false) => value
   ? new Date(value).toLocaleString('vi-VN', withTime ? { dateStyle: 'short', timeStyle: 'short' } : { dateStyle: 'short' })
   : 'Chưa cập nhật';
 const fmtMoney = (value) => `${Number(value || 0).toLocaleString('vi-VN')}đ`;
+const UNIT_TO_KG = { kg: 1, 'tạ': 100, 'tấn': 1000 };
 
 function Progress({ stage }) {
   const current = Math.max(0, STEPS.findIndex((step) => step.key === stage));
@@ -101,6 +102,7 @@ export default function OrderDetail() {
   const [reportNote, setReportNote] = useState('');
   const [reportImages, setReportImages] = useState([]);
   const [requestNote, setRequestNote] = useState('');
+  const [deliveryMarketPrice, setDeliveryMarketPrice] = useState('');
   const [handover, setHandover] = useState({ carrier: 'ghn', trackingCode: '', note: '', loadingPhoto: null });
 
   const load = async (quiet = false) => {
@@ -144,6 +146,19 @@ export default function OrderDetail() {
   const { order, reports = [], trackingEvents = [] } = data;
   const contract = order.contract || {};
   const canComplete = order.stage === 'delivered' && Number(contract.remainingAmount || 0) <= 0;
+  const variablePricing = contract.pricingMethod === 'market' || contract.pricingMethod === 'flexible';
+  const unitFactor = UNIT_TO_KG[contract.unit] || 1;
+  const observedPricePerUnit = Number(deliveryMarketPrice || 0) * unitFactor;
+  const provisionalFlexiblePrice = Number(contract.pricePerUnit || 0)
+    + (Number(contract.marketSharePercentage || 0) / 100)
+    * (observedPricePerUnit - Number(contract.marketPriceAtSigning || 0));
+  const previewFinalPricePerUnit = contract.pricingMethod === 'market'
+    ? observedPricePerUnit
+    : Math.min(
+      Number(contract.ceilingPrice || provisionalFlexiblePrice),
+      Math.max(Number(contract.floorPrice || provisionalFlexiblePrice), provisionalFlexiblePrice)
+    );
+  const validDeliveryMarketPrice = Number.isFinite(Number(deliveryMarketPrice)) && Number(deliveryMarketPrice) > 0;
 
   return (
     <div className={`order-detail order-detail--${isFarmer ? 'farmer' : 'enterprise'}`}>
@@ -214,7 +229,28 @@ export default function OrderDetail() {
             </>
           )}
 
-          {!isFarmer && order.stage === 'in_transit' && <button className="order-btn order-btn--primary" disabled={acting} onClick={() => act(() => orderService.receive(id), 'Đã xác nhận nhận hàng. Khoản thanh toán theo giao hàng đã được mở.')}><FiCheckCircle /> Xác nhận đã nhận hàng</button>}
+          {!isFarmer && order.stage === 'in_transit' && (
+            <>
+              {variablePricing && (
+                <div className="order-settlement-box">
+                  <span className="order-eyebrow">Chốt giá kỳ giao</span>
+                  <strong>{contract.pricingMethod === 'flexible' ? 'Áp dụng giá sàn – trần đã ký' : 'Áp dụng giá thị trường kỳ giao'}</strong>
+                  <p>Nguồn: {contract.marketReferenceSource || 'Chưa cập nhật'} · {contract.marketReferenceLocation || 'Chưa cập nhật'}</p>
+                  <div className="order-field">
+                    <label>Giá thị trường bình quân tại kỳ giao (VND/kg)</label>
+                    <input type="number" min="1" value={deliveryMarketPrice} onChange={(event) => setDeliveryMarketPrice(event.target.value)} placeholder="Nhập giá đã đối chiếu từ nguồn tham chiếu" />
+                  </div>
+                  {validDeliveryMarketPrice && (
+                    <div className="order-settlement-preview">
+                      <span>Đơn giá thanh toán dự kiến</span>
+                      <strong>{fmtMoney(previewFinalPricePerUnit / unitFactor)}/kg</strong>
+                    </div>
+                  )}
+                </div>
+              )}
+              <button className="order-btn order-btn--primary" disabled={acting || (variablePricing && !validDeliveryMarketPrice)} onClick={() => act(() => orderService.receive(id, variablePricing ? { marketPriceAtDelivery: Number(deliveryMarketPrice) } : {}), 'Đã xác nhận nhận hàng. Khoản thanh toán theo giao hàng đã được mở.')}><FiCheckCircle /> Xác nhận đã nhận hàng</button>
+            </>
+          )}
 
           {!isFarmer && (
             <div className="order-complete-box">
